@@ -1,36 +1,86 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BowlShift - מערכת ניהול ושיבוץ עובדים
 
-## Getting Started
+מערכת Web בעברית מלאה (RTL) לניהול עובדים ושליחת טפסי משמרות מצולמים לעיבוד אוטומטי.
+נבנתה עבור משתמש יחיד - מנהל העסק - עם דגש על נגישות מרבית: פונטים גדולים, ניגודיות גבוהה, כפתורים בולטים, ובלי שום גרירה ושחרור.
 
-First, run the development server:
+## טכנולוגיות
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Next.js** (App Router) + TypeScript
+- **Tailwind CSS** + **shadcn/ui** (קומפוננטות נגישות, RTL)
+- **Supabase** - אימות (אימייל + סיסמה) ומסד נתונים עם RLS
+- כל פעולות ה-DB מתבצעות דרך **Server Actions** בלבד
+
+## מה יש במערכת
+
+| מסך | ייעוד |
+|---|---|
+| `/login` | כניסה באימייל וסיסמה (אין הרשמה פתוחה) |
+| `/` (דף הבית) | כפתור ענק "צלם טופס משמרות" - פותח את מצלמת הנייד |
+| `/employees` | ניהול עובדים: הוספה, עריכה, הפעלה/השבתה, מחיקה |
+
+### זרימת האוטומציה
+
+1. המנהל מצלם את דף השיבוץ הפיזי (שעליו העובדים סימנו V בעט).
+2. האפליקציה מציגה תצוגה מקדימה לאישור ("האם התמונה ברורה?").
+3. בלחיצה על "שלח", צד השרת שולף את העובדים **הפעילים** מ-Supabase, ממיר את התמונה ל-Base64, ושולח הכל ב-POST אחד ל-Webhook החיצוני.
+4. המנהל רואה אנימציית טעינה ואז "נשלח בהצלחה!".
+
+**אין טבלת משמרות במסד הנתונים** - העיבוד כולו מתבצע ביעד ה-Webhook (ארכיטקטורת Stateless).
+
+### מבנה ה-JSON שנשלח ל-Webhook
+
+```json
+{
+  "image_base64": "<התמונה מקודדת Base64, JPEG דחוס>",
+  "mime_type": "image/jpeg",
+  "sent_at": "2026-06-12T10:30:00.000Z",
+  "employees": [
+    {
+      "id": "uuid",
+      "full_name": "ישראל ישראלי",
+      "role_priority_1": "דלפק",
+      "role_priority_2": "מטבח",
+      "role_priority_3": null
+    }
+  ]
+}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+רשימת `employees` כוללת עובדים פעילים בלבד, ממוינת לפי שם.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## הקמה - צעד אחר צעד
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 1. הקמת פרויקט Supabase
 
-## Learn More
+1. היכנסו ל-[supabase.com](https://supabase.com) וצרו פרויקט חדש.
+2. פתחו **SQL Editor** והריצו את כל התוכן של [`supabase/schema.sql`](supabase/schema.sql) - זה יוצר את טבלת `employees`, את רשימת התפקידים ואת חוקי ה-RLS.
+3. צרו את משתמש המנהל: **Authentication → Users → Add user → Create new user**. הזינו אימייל וסיסמה וסמנו **Auto Confirm User**.
 
-To learn more about Next.js, take a look at the following resources:
+### 2. משתני סביבה
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+ערכו את הקובץ `.env.local` (קיים כבר עם placeholders):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT-REF.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR-ANON-PUBLIC-KEY
+WEBHOOK_URL=https://your-webhook-endpoint
+```
 
-## Deploy on Vercel
+- את ה-URL והמפתח מוצאים ב-**Project Settings → API**.
+- `WEBHOOK_URL` הוא צד שרת בלבד - הוא לעולם לא נחשף לדפדפן.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### 3. הרצה
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm install
+npm run dev
+```
+
+האפליקציה זמינה ב-`http://localhost:3000`. כל הנתיבים מוגנים - בלי התחברות תועברו אוטומטית ל-`/login`.
+
+## החלטות תכנון שכדאי להכיר
+
+- **תפקידים**: דלפק, קפיטריה, מטבח, לייזר, מלצר, פיקולו. עדיפות 1 חובה; עדיפויות 2 ו-3 אופציונליות, ואסור לחזור על אותו תפקיד פעמיים (נאכף גם ב-DB).
+- **השבתה במקום מחיקה**: עובד שהפסיק זמנית מסומן "לא פעיל" ולא נשלח ל-Webhook, אבל נשאר ברשימה. מחיקה לצמיתות דורשת אישור כפול.
+- **דחיסת תמונה**: לפני השליחה התמונה מוקטנת בצד הלקוח (עד 1600px, JPEG) כדי שהשליחה תהיה מהירה גם בחיבור סלולרי. מגבלת Server Actions הורחבה ל-10MB.
+- **הגנת נתיבים**: `src/proxy.ts` מרענן את הסשן ומפנה משתמש לא מחובר ל-`/login`; בנוסף כל Server Action מאמת הרשאה בעצמו.
