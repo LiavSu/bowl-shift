@@ -10,7 +10,11 @@ type Stage = "idle" | "preview" | "sending" | "success";
 /** מקטין ודוחס את התמונה כדי שהשליחה תהיה מהירה ואמינה */
 async function compressImage(file: File): Promise<Blob> {
   try {
-    const bitmap = await createImageBitmap(file);
+    // imageOrientation: "from-image" מיישם את סיבוב ה-EXIF של הטלפון.
+    // בלי זה createImageBitmap מתעלם מהסיבוב והתמונה נשלחת ל-AI שכובה על הצד.
+    const bitmap = await createImageBitmap(file, {
+      imageOrientation: "from-image",
+    } as ImageBitmapOptions);
     const maxDim = 1600;
     const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement("canvas");

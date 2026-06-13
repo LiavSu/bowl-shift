@@ -68,6 +68,9 @@ export async function buildScheduleXlsx(data: ScheduleData): Promise<Buffer> {
   await wb.xlsx.readFile(TEMPLATE_PATH);
   const ws = wb.worksheets[0];
 
+  // exceljs לא תמיד משמר את דגל ה-RTL מהתבנית בקריאה/כתיבה - מכריחים ימין-לשמאל
+  ws.views = (ws.views ?? [{}]).map((v) => ({ ...v, rightToLeft: true }));
+
   if (data.week) {
     ws.getCell("E2").value = data.week;
   }

@@ -20,15 +20,48 @@ function normName(s: unknown): string {
   return String(s ?? "").trim().replace(/\s+/g, " ");
 }
 
+/** נרמול עברי לצורך התאמה מטושטשת: הסרת ניקוד, איחוד אותיות סופיות, ללא רווחים */
+function hebNorm(s: unknown): string {
+  return String(s ?? "")
+    .replace(/[֑-ׇ]/g, "") // ניקוד וטעמים
+    .replace(/ך/g, "כ")
+    .replace(/ם/g, "מ")
+    .replace(/ן/g, "נ")
+    .replace(/ף/g, "פ")
+    .replace(/ץ/g, "צ")
+    .replace(/["'`.\-]/g, "")
+    .replace(/\s+/g, "")
+    .trim();
+}
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  if (m === 0) return n;
+  if (n === 0) return m;
+  let prev = Array.from({ length: n + 1 }, (_, i) => i);
+  let curr = new Array<number>(n + 1);
+  for (let i = 1; i <= m; i++) {
+    curr[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+    }
+    [prev, curr] = [curr, prev];
+  }
+  return prev[n];
+}
+
+type RosterEntry = { name: string; hnorm: string; priorities: string[] };
+
 /**
- * שולף את העדיפויות הסמכותיות מ-Supabase (לפי העדפות המנהל).
- * מחזיר מפה: שם עובד -> מערך תפקידים. ריק אם אין service key.
+ * שולף את רשימת העובדים הסמכותית מ-Supabase (שם + עדיפויות תפקיד).
+ * ריק אם אין service key.
  */
-async function fetchPrioritiesFromSupabase(): Promise<Map<string, string[]>> {
+async function fetchRosterFromSupabase(): Promise<RosterEntry[]> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const map = new Map<string, string[]>();
-  if (!url || !key) return map;
+  if (!url || !key) return [];
 
   const supabase = createSupabaseClient(url, key, {
     auth: { persistSession: false },
@@ -38,15 +71,47 @@ async function fetchPrioritiesFromSupabase(): Promise<Map<string, string[]>> {
     .select("full_name, role_priority_1, role_priority_2, role_priority_3")
     .eq("is_active", true);
 
-  for (const e of data ?? []) {
-    const priorities = [
-      e.role_priority_1,
-      e.role_priority_2,
-      e.role_priority_3,
-    ].filter((p): p is string => Boolean(p));
-    map.set(normName(e.full_name), priorities);
+  return (data ?? []).map((e) => ({
+    name: normName(e.full_name),
+    hnorm: hebNorm(e.full_name),
+    priorities: [e.role_priority_1, e.role_priority_2, e.role_priority_3].filter(
+      (p): p is string => Boolean(p)
+    ),
+  }));
+}
+
+/**
+ * מתאים שם שה-AI קרא לעובד אמיתי ברשימה - קודם התאמה מדויקת, אחרת מטושטשת
+ * (סבילה לטעות קריאה של אות-שתיים). מחזיר את רשומת העובד או null.
+ */
+function matchEmployee(read: string, roster: RosterEntry[]): RosterEntry | null {
+  const target = hebNorm(read);
+  if (!target) return null;
+
+  let exact = roster.find((r) => r.hnorm === target);
+  if (exact) return exact;
+
+  // הכלה (שם פרטי בלבד מול שם מלא וכד')
+  const contained = roster.filter(
+    (r) => r.hnorm.includes(target) || target.includes(r.hnorm)
+  );
+  if (contained.length === 1) return contained[0];
+
+  // מרחק עריכה - מקבלים עד ~רבע מאורך השם (לפחות 1, לכל היותר 2)
+  let best: RosterEntry | null = null;
+  let bestDist = Infinity;
+  for (const r of roster) {
+    const d = levenshtein(target, r.hnorm);
+    if (d < bestDist) {
+      bestDist = d;
+      best = r;
+    }
   }
-  return map;
+  if (best) {
+    const tol = Math.min(2, Math.max(1, Math.floor(best.hnorm.length / 4)));
+    if (bestDist <= tol) return best;
+  }
+  return null;
 }
 
 export async function POST(req: Request) {
@@ -69,12 +134,16 @@ export async function POST(req: Request) {
   // שני מצבים: זמינות גולמית (employees) -> שיבוץ דטרמיניסטי, או assignments מוכן
   let data: ScheduleData;
   if (raw && Array.isArray(raw.employees)) {
-    // התפקידים הסמכותיים מגיעים מ-Supabase, לא ממה ש-Claude קרא
-    const prefMap = await fetchPrioritiesFromSupabase();
-    if (prefMap.size > 0) {
+    // השמות והעדיפויות הסמכותיים מגיעים מ-Supabase, לא ממה ש-Claude קרא.
+    // התאמה מטושטשת מונעת "נפילה שקטה" של עובד בגלל טעות קריאה באות אחת.
+    const roster = await fetchRosterFromSupabase();
+    if (roster.length > 0) {
       for (const emp of raw.employees) {
-        const fromDb = prefMap.get(normName(emp.name));
-        if (fromDb) emp.priorities = fromDb;
+        const match = matchEmployee(emp.name, roster);
+        if (match) {
+          emp.name = match.name; // שם קנוני לתצוגה בשיבוץ
+          emp.priorities = match.priorities;
+        }
       }
     }
     data = assignSchedule(raw);
