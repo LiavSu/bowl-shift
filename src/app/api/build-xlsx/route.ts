@@ -4,6 +4,7 @@ import {
   buildScheduleHtml,
   type ScheduleData,
 } from "@/lib/build-schedule-xlsx";
+import { assignSchedule, type ExtractedData } from "@/lib/assign-schedule";
 
 export const runtime = "nodejs";
 
@@ -19,32 +20,37 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let body: ScheduleData;
+  let raw: ExtractedData & Partial<ScheduleData>;
   try {
     // עמיד גם אם המקור עטף ב-```json ... ```
-    const raw = (await req.text())
+    const text = (await req.text())
       .replace(/```json/gi, "")
       .replace(/```/g, "")
       .trim();
-    body = JSON.parse(raw) as ScheduleData;
+    raw = JSON.parse(text);
   } catch {
     return NextResponse.json({ error: "invalid json" }, { status: 400 });
   }
 
-  if (!body || typeof body !== "object" || !body.assignments) {
+  // שני מצבים: זמינות גולמית (employees) -> שיבוץ דטרמיניסטי, או assignments מוכן
+  let data: ScheduleData;
+  if (raw && Array.isArray(raw.employees)) {
+    data = assignSchedule(raw);
+  } else if (raw && raw.assignments) {
+    data = { week: raw.week ?? "", assignments: raw.assignments };
+  } else {
     return NextResponse.json(
-      { error: "missing assignments" },
+      { error: "missing employees or assignments" },
       { status: 400 }
     );
   }
 
   try {
-    const [xlsx, html] = await Promise.all([
-      buildScheduleXlsx(body),
-      Promise.resolve(buildScheduleHtml(body)),
-    ]);
+    const xlsx = await buildScheduleXlsx(data);
+    const html = buildScheduleHtml(data);
     return NextResponse.json({
       filename: "שיבוץ-משמרות.xlsx",
+      week: data.week,
       xlsx_base64: xlsx.toString("base64"),
       html,
     });

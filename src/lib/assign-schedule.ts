@@ -1,0 +1,108 @@
+import type { Assignments, RoleKey, DayKey } from "./build-schedule-xlsx";
+
+// מבנה הקלט מ-Claude: לכל עובד - עדיפויות תפקיד + זמינות (✓) לכל יום/משמרת
+export type ShiftAvail = { b?: boolean; e?: boolean };
+export type EmployeeInput = {
+  name: string;
+  priorities?: string[];
+  avail?: Partial<Record<DayKey, ShiftAvail>>;
+};
+export type ExtractedData = {
+  week?: string;
+  employees?: EmployeeInput[];
+};
+
+const ALL_DAYS: DayKey[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
+type Shift = "b" | "e";
+type SlotSpec = { role: string; shift: Shift; days: DayKey[] };
+
+// מיפוי כל שורת תבנית: איזה תפקיד, איזו משמרת, ובאילו ימים מאיישים
+const SLOTS: Record<RoleKey, SlotSpec> = {
+  delpek_boker: { role: "דלפק", shift: "b", days: ALL_DAYS },
+  cafeteria_boker: { role: "קפיטריה", shift: "b", days: ALL_DAYS },
+  delpek_erev: { role: "דלפק", shift: "e", days: ALL_DAYS },
+  cafeteria_erev: { role: "קפיטריה", shift: "e", days: ALL_DAYS },
+  meltzar_boker: { role: "מלצר", shift: "b", days: ["fri", "sat"] },
+  meltzar_bowling: { role: "מלצר", shift: "e", days: ALL_DAYS },
+  piccolo: { role: "פיקולו", shift: "e", days: ALL_DAYS },
+  mitbach: { role: "מטבח", shift: "e", days: ALL_DAYS },
+  laser_boker: { role: "לייזר", shift: "b", days: ["fri", "sat"] },
+  laser_erev: { role: "לייזר", shift: "e", days: ALL_DAYS },
+};
+
+const SLOT_KEYS = Object.keys(SLOTS) as RoleKey[];
+
+function norm(s: unknown): string {
+  return String(s ?? "").trim();
+}
+
+/** האם תפקיד מסוים נמצא בעדיפויות העובד (התאמה גמישה למשל "מלצר/ית") */
+function priorityRank(priorities: string[], role: string): number {
+  for (let i = 0; i < priorities.length; i++) {
+    const p = priorities[i];
+    if (p === role || p.includes(role) || role.includes(p)) return i;
+  }
+  return -1;
+}
+
+/**
+ * שיבוץ דטרמיניסטי: עובד משובץ למשבצת רק אם סימן זמינות למשמרת,
+ * התפקיד נמצא בעדיפויות שלו, והוא לא כבר משובץ באותו יום+משמרת.
+ * בין מועמדים שווים - מי שעדיפות התפקיד גבוהה יותר, ואז מי שפחות עמוס.
+ */
+export function assignSchedule(data: ExtractedData): {
+  week: string;
+  assignments: Assignments;
+} {
+  const employees = (data.employees ?? [])
+    .map((e) => ({
+      name: norm(e.name),
+      priorities: (e.priorities ?? []).map(norm).filter(Boolean),
+      avail: e.avail ?? {},
+    }))
+    .filter((e) => e.name);
+
+  const load: Record<string, number> = {};
+  for (const e of employees) load[e.name] = 0;
+  // עובד תפוס פר יום+משמרת
+  const taken: Record<string, Set<string>> = {};
+  const takenKey = (day: DayKey, shift: Shift) => `${day}_${shift}`;
+
+  const assignments: Assignments = {};
+
+  for (const slotKey of SLOT_KEYS) {
+    const spec = SLOTS[slotKey];
+    assignments[slotKey] = {};
+    for (const day of spec.days) {
+      const tk = takenKey(day, spec.shift);
+      taken[tk] = taken[tk] ?? new Set();
+
+      const candidates = employees.filter((e) => {
+        const av = e.avail[day];
+        const available = spec.shift === "b" ? av?.b : av?.e;
+        if (!available) return false;
+        if (priorityRank(e.priorities, spec.role) < 0) return false;
+        if (taken[tk].has(e.name)) return false;
+        return true;
+      });
+
+      if (candidates.length === 0) continue;
+
+      candidates.sort((a, b) => {
+        const ra = priorityRank(a.priorities, spec.role);
+        const rb = priorityRank(b.priorities, spec.role);
+        if (ra !== rb) return ra - rb; // עדיפות גבוהה (אינדקס נמוך) קודם
+        if (load[a.name] !== load[b.name]) return load[a.name] - load[b.name];
+        return a.name.localeCompare(b.name, "he");
+      });
+
+      const chosen = candidates[0];
+      assignments[slotKey]![day] = chosen.name;
+      taken[tk].add(chosen.name);
+      load[chosen.name] += 1;
+    }
+  }
+
+  return { week: norm(data.week), assignments };
+}
