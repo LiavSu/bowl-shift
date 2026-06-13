@@ -9,6 +9,26 @@ export type SendResult = {
   error?: string;
 };
 
+type ActiveEmployee = {
+  id: string;
+  full_name: string;
+  role_priority_1: string;
+  role_priority_2: string | null;
+  role_priority_3: string | null;
+};
+
+/** רשימת עובדים קריאה ל-AI: שם — עדיפות 1 / 2 / 3 */
+function buildEmployeesText(employees: ActiveEmployee[]): string {
+  if (employees.length === 0) return "אין עובדים פעילים.";
+  const lines = employees.map((e) => {
+    const prios = [e.role_priority_1, e.role_priority_2, e.role_priority_3]
+      .map((p) => p ?? "—")
+      .join(" / ");
+    return `- ${e.full_name} — עדיפויות תפקיד: ${prios}`;
+  });
+  return `סה""כ ${employees.length} עובדים פעילים.\n${lines.join("\n")}`;
+}
+
 export async function sendShiftForm(formData: FormData): Promise<SendResult> {
   const supabase = await createClient();
   const {
@@ -45,13 +65,17 @@ export async function sendShiftForm(formData: FormData): Promise<SendResult> {
     return { success: false, error: "שגיאה בשליפת רשימת העובדים. נסו שוב." };
   }
 
+  const activeEmployees = (employees ?? []) as ActiveEmployee[];
   const buffer = Buffer.from(await image.arrayBuffer());
 
+  // JSON: התמונה כ-base64 (Make יפענח ל-binary), העובדים כטקסט מוכן + JSON
   const payload = {
     image_base64: buffer.toString("base64"),
     mime_type: image.type || "image/jpeg",
     sent_at: new Date().toISOString(),
-    employees: employees ?? [],
+    employees_count: activeEmployees.length,
+    employees_text: buildEmployeesText(activeEmployees),
+    employees_json: activeEmployees,
   };
 
   try {
