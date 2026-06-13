@@ -31,6 +31,12 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isLoginPage = request.nextUrl.pathname.startsWith("/login");
+  // נתיבי API מאובטחים בנפרד (סוד משותף) - לא מפנים אותם ל-login
+  const isApi = request.nextUrl.pathname.startsWith("/api");
+
+  if (isApi) {
+    return response;
+  }
 
   if (!user && !isLoginPage) {
     const url = request.nextUrl.clone();
