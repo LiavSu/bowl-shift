@@ -1,5 +1,6 @@
-import { Users } from "lucide-react";
+import { Users, FileDown } from "lucide-react";
 import { AppHeader } from "@/components/app-header";
+import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import type { Employee } from "@/lib/types";
 import { EmployeeCard } from "./employee-card";
@@ -31,7 +32,19 @@ export default async function EmployeesPage() {
                 : "הרשימה ריקה - הוסיפו את העובד הראשון"}
             </p>
           </div>
-          <EmployeeFormDialog />
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              asChild
+              variant="outline"
+              className="h-16 px-6 text-lg font-bold border-2"
+            >
+              <a href="/api/availability-form">
+                <FileDown className="size-6" />
+                הורד טופס הגשה (Excel)
+              </a>
+            </Button>
+            <EmployeeFormDialog />
+          </div>
         </div>
 
         {error && (
