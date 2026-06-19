@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Camera, Users, LogOut } from "lucide-react";
+import { CalendarCheck, Users, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/app/login/actions";
 
@@ -17,8 +17,8 @@ export function AppHeader() {
             className="h-12 px-3 sm:px-5 text-base sm:text-lg font-bold text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground"
           >
             <Link href="/">
-              <Camera className="size-5" />
-              <span className="hidden sm:inline">צילום טופס</span>
+              <CalendarCheck className="size-5" />
+              <span className="hidden sm:inline">משמרות</span>
             </Link>
           </Button>
           <Button
