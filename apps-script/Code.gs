@@ -155,9 +155,11 @@ function getResponses() {
 
 /**
  * הרצה ידנית פעם אחת: מגדיר את הסוד המשותף ומאשר את ההרשאות.
- * החליפו את הערך לסוד משלכם (זהה ל-FORMS_SHARED_SECRET באפליקציה).
+ * החליפו את הערך לסוד משלכם (זהה ל-FORMS_SHARED_SECRET באפליקציה וב-Make).
+ * אין לשמור את הסוד האמיתי בקוד שמוקדש ל-git - אפשר גם להגדיר אותו ידנית
+ * תחת Project Settings → Script Properties (מפתח SHARED_SECRET).
  */
 function setup() {
-  PropertiesService.getScriptProperties().setProperty('SHARED_SECRET', 'CHANGE-ME-TO-A-LONG-RANDOM-SECRET');
+  PropertiesService.getScriptProperties().setProperty('SHARED_SECRET', 'PUT-YOUR-SHARED-SECRET-HERE');
   Logger.log('SHARED_SECRET נשמר. כעת פרסמו כ-Web App.');
 }
