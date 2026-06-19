@@ -90,9 +90,10 @@ function buildForm(params) {
     .setChoiceValues(employees.length ? employees : ['(אין עובדים פעילים)']);
 
   // 2) רשת זמינות – שורה לכל יום, עמודות בוקר/ערב (בחירה מרובה)
+  // setRequired(false): מותר להשאיר יום ריק (לא זמין), לסמן משמרת אחת או שתיים.
   form.addCheckboxGridItem()
     .setTitle('זמינות למשמרות')
-    .setRequired(true)
+    .setRequired(false)
     .setRows(days.map(function (d) { return d.label; }))
     .setColumns(SHIFT_COLS);
 
