@@ -31,7 +31,17 @@ const SLOTS: Record<RoleKey, SlotSpec> = {
   laser_erev: { role: "לייזר", shift: "e", days: ALL_DAYS },
 };
 
-const SLOT_KEYS = Object.keys(SLOTS) as RoleKey[];
+// סדר איוש: התפקידים החשובים מאוישים קודם, מלצר אחרון (מותר להישאר ריק אם אין עובדים)
+const ROLE_FILL_ORDER = ["דלפק", "קפיטריה", "לייזר", "מטבח", "פיקולו", "מלצר"];
+
+const SLOT_KEYS = (Object.keys(SLOTS) as RoleKey[]).sort((a, b) => {
+  const ra = ROLE_FILL_ORDER.indexOf(SLOTS[a].role);
+  const rb = ROLE_FILL_ORDER.indexOf(SLOTS[b].role);
+  if (ra !== rb) return ra - rb;
+  // אותו תפקיד: בוקר לפני ערב (סדר דטרמיניסטי)
+  if (SLOTS[a].shift !== SLOTS[b].shift) return SLOTS[a].shift === "b" ? -1 : 1;
+  return 0;
+});
 
 function norm(s: unknown): string {
   return String(s ?? "").trim();
@@ -68,6 +78,8 @@ export function assignSchedule(data: ExtractedData): {
   // עובד תפוס פר יום+משמרת
   const taken: Record<string, Set<string>> = {};
   const takenKey = (day: DayKey, shift: Shift) => `${day}_${shift}`;
+  // מי כבר משובץ באיזשהי משמרת באותו יום (כדי להימנע ממשמרת כפולה)
+  const workingDay: Record<string, Set<string>> = {};
 
   const assignments: Assignments = {};
 
@@ -89,7 +101,13 @@ export function assignSchedule(data: ExtractedData): {
 
       if (candidates.length === 0) continue;
 
+      const wd = (workingDay[day] = workingDay[day] ?? new Set());
+
       candidates.sort((a, b) => {
+        // משמרת כפולה רק אם אין ברירה: מי שכבר עובד היום נדחק לסוף
+        const da = wd.has(a.name) ? 1 : 0;
+        const db = wd.has(b.name) ? 1 : 0;
+        if (da !== db) return da - db;
         const ra = priorityRank(a.priorities, spec.role);
         const rb = priorityRank(b.priorities, spec.role);
         if (ra !== rb) return ra - rb; // עדיפות גבוהה (אינדקס נמוך) קודם
@@ -100,6 +118,7 @@ export function assignSchedule(data: ExtractedData): {
       const chosen = candidates[0];
       assignments[slotKey]![day] = chosen.name;
       taken[tk].add(chosen.name);
+      wd.add(chosen.name);
       load[chosen.name] += 1;
     }
   }
