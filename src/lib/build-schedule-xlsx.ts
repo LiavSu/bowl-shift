@@ -82,7 +82,15 @@ export async function buildScheduleXlsx(data: ScheduleData): Promise<Buffer> {
     for (const day of DAY_ORDER) {
       const name = cleanName(dayMap[day]);
       if (!name) continue;
-      ws.getCell(`${DAY_COLUMNS[day]}${spec.row}`).value = name;
+      const cell = ws.getCell(`${DAY_COLUMNS[day]}${spec.row}`);
+      cell.value = name;
+      // טקסט עברי - יישור לימין וסדר קריאה RTL (exceljs לא תמיד שומר את היישור מהתבנית)
+      cell.alignment = {
+        ...cell.alignment,
+        horizontal: "right",
+        vertical: "middle",
+        readingOrder: "rtl",
+      };
     }
   }
 
