@@ -12,7 +12,7 @@ export const runtime = "nodejs";
 // מאובטח בסוד משותף כדי שרק ה-Webhook שלנו יוכל לקרוא
 function authorized(req: Request): boolean {
   const secret = process.env.BUILD_XLSX_SECRET;
-  if (!secret) return true; // אם לא הוגדר סוד - לא חוסמים (סביבת פיתוח)
+  if (!secret) return process.env.NODE_ENV !== "production";
   return req.headers.get("x-build-secret") === secret;
 }
 
@@ -88,7 +88,7 @@ function matchEmployee(read: string, roster: RosterEntry[]): RosterEntry | null 
   const target = hebNorm(read);
   if (!target) return null;
 
-  let exact = roster.find((r) => r.hnorm === target);
+  const exact = roster.find((r) => r.hnorm === target);
   if (exact) return exact;
 
   // הכלה (שם פרטי בלבד מול שם מלא וכד')

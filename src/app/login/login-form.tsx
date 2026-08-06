@@ -22,7 +22,7 @@ export function LoginForm() {
     <Card className="w-full max-w-md shadow-lg border-2">
       <CardHeader className="text-center pb-2">
         <CardTitle className="text-3xl font-black text-primary">
-          BowlShift
+          ניהול משמרות
         </CardTitle>
         <p className="text-lg text-muted-foreground mt-2">
           כניסה למערכת ניהול העובדים

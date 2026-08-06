@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import {
   CalendarCheck,
   CheckCircle2,
@@ -9,6 +10,7 @@ import {
   FilePlus2,
   Loader2,
   Share2,
+  UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -128,6 +130,24 @@ export function WeeklyActions() {
           </div>
         </div>
       )}
+
+      <div className="w-full border-t-2 border-dashed border-border" />
+
+      <div className="w-full flex flex-col gap-4">
+        <Button
+          asChild
+          variant="outline"
+          className="h-28 w-full flex-col gap-3 rounded-3xl border-2 text-2xl font-black shadow-md"
+        >
+          <Link href="/availability">
+            <UsersRound className="size-12" strokeWidth={1.8} />
+            צפה בזמינות העובדים
+          </Link>
+        </Button>
+        <p className="text-center text-lg leading-relaxed text-muted-foreground">
+          מציג בצורה ברורה מי מילא את הטופס ובאילו משמרות כל עובד פנוי.
+        </p>
+      </div>
 
       <div className="w-full border-t-2 border-dashed border-border" />
 

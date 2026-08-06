@@ -49,6 +49,7 @@
 }
 
 :root {
+  --font-sans: Arial, "Noto Sans Hebrew", sans-serif;
   --background: oklch(0.99 0.004 250);
   --foreground: oklch(0.16 0.02 260);
   --card: oklch(1 0 0);
