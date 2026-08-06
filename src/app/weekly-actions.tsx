@@ -141,11 +141,11 @@ export function WeeklyActions() {
         >
           <Link href="/availability">
             <UsersRound className="size-12" strokeWidth={1.8} />
-            צפה בזמינות העובדים
+            הורד קובץ זמינות עובדים
           </Link>
         </Button>
         <p className="text-center text-lg leading-relaxed text-muted-foreground">
-          מציג בצורה ברורה מי מילא את הטופס ובאילו משמרות כל עובד פנוי.
+          יוצר קובץ Excel אחד עם כל העובדים וכל הזמינות שסימנו בטופס.
         </p>
       </div>
 
