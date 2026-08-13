@@ -1,7 +1,7 @@
 import type { Assignments, RoleKey, DayKey } from "./build-schedule-xlsx";
 
 // מבנה הקלט מ-Claude: לכל עובד - עדיפויות תפקיד + זמינות (✓) לכל יום/משמרת
-export type ShiftAvail = { b?: boolean; e?: boolean };
+export type ShiftAvail = { b?: boolean; e?: boolean; d?: boolean };
 export type EmployeeInput = {
   name: string;
   priorities?: string[];
@@ -89,19 +89,21 @@ export function assignSchedule(data: ExtractedData): {
     for (const day of spec.days) {
       const tk = takenKey(day, spec.shift);
       taken[tk] = taken[tk] ?? new Set();
+      const wd = (workingDay[day] = workingDay[day] ?? new Set());
 
       const candidates = employees.filter((e) => {
         const av = e.avail[day];
-        const available = spec.shift === "b" ? av?.b : av?.e;
+        // סימון "כפולה" כולל זמינות גם לבוקר וגם לערב.
+        const available = av?.d || (spec.shift === "b" ? av?.b : av?.e);
         if (!available) return false;
         if (priorityRank(e.priorities, spec.role) < 0) return false;
         if (taken[tk].has(e.name)) return false;
+        // שיבוץ שני באותו יום מותר רק לעובד שסימן במפורש "כפולה".
+        if (wd.has(e.name) && av?.d !== true) return false;
         return true;
       });
 
       if (candidates.length === 0) continue;
-
-      const wd = (workingDay[day] = workingDay[day] ?? new Set());
 
       candidates.sort((a, b) => {
         // משמרת כפולה רק אם אין ברירה: מי שכבר עובד היום נדחק לסוף

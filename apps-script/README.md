@@ -44,7 +44,7 @@ GET  {FORMS_SCRIPT_URL}?action=responses&secret={FORMS_SHARED_SECRET}
   "ok": true,
   "week": "21/06-27/06",
   "employees": [
-    { "name": "ישראל ישראלי", "avail": { "sun": { "b": true, "e": false }, "mon": { "b": false, "e": true } } }
+    { "name": "ישראל ישראלי", "avail": { "sun": { "b": true, "e": false, "d": false }, "mon": { "b": false, "e": true, "d": true } } }
   ]
 }
 ```

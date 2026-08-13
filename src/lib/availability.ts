@@ -6,6 +6,7 @@ import type { DayKey } from "@/lib/week";
 export type ShiftAvailability = {
   morning: boolean;
   evening: boolean;
+  double: boolean;
 };
 
 export type WorkerAvailability = {
@@ -26,7 +27,7 @@ export type AvailabilityResult =
       message: string;
     };
 
-type FormsShift = { b?: unknown; e?: unknown };
+type FormsShift = { b?: unknown; e?: unknown; d?: unknown };
 type FormsEmployee = {
   name?: unknown;
   avail?: Partial<Record<DayKey, FormsShift>>;
@@ -36,7 +37,7 @@ const DAY_KEYS: DayKey[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 function emptyAvailability(): Record<DayKey, ShiftAvailability> {
   return Object.fromEntries(
-    DAY_KEYS.map((day) => [day, { morning: false, evening: false }])
+    DAY_KEYS.map((day) => [day, { morning: false, evening: false, double: false }])
   ) as Record<DayKey, ShiftAvailability>;
 }
 
@@ -52,6 +53,7 @@ function responseToAvailability(
     result[day] = {
       morning: avail?.[day]?.b === true,
       evening: avail?.[day]?.e === true,
+      double: avail?.[day]?.d === true,
     };
   }
   return result;
