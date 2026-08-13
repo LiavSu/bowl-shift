@@ -42,7 +42,7 @@ export function WeeklyActions() {
       const result = await buildSchedule();
       if (result.success) {
         setScheduleSent(true);
-        toast.success("הבקשה נשלחה! הסידור ייבנה ויישלח למייל.");
+        toast.success("הבקשה נשלחה! הסידור וקובץ הזמינות יישלחו למייל.");
       } else {
         toast.error(result.error ?? "אירעה שגיאה בבניית הסידור.");
       }
@@ -167,7 +167,7 @@ export function WeeklyActions() {
           ) : scheduleSent ? (
             <>
               <CheckCircle2 className="size-12 text-green-600" />
-              נשלח! הסידור בדרך למייל
+              נשלח! הקבצים בדרך למייל
             </>
           ) : (
             <>
@@ -178,7 +178,7 @@ export function WeeklyActions() {
         </Button>
         <p className="text-lg text-muted-foreground text-center leading-relaxed">
           לאחר שכל העובדים מילאו את הטופס - לחצו כאן. המערכת תקרא את התשובות,
-          תבנה את הסידור ותשלח אותו למייל.
+          תבנה את הסידור ותשלח למייל גם אותו וגם את קובץ זמינות העובדים.
         </p>
       </div>
     </div>

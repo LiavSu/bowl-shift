@@ -24,10 +24,12 @@ const TEXT_COLOR = "172033";
 function shiftLabel(
   availability: WorkerAvailability["availability"][DayKey]
 ): string {
-  if (availability.morning && availability.evening) return "בוקר + ערב";
-  if (availability.morning) return "בוקר";
-  if (availability.evening) return "ערב";
-  return "—";
+  const selected = [
+    availability.morning ? "בוקר" : "",
+    availability.evening ? "ערב" : "",
+    availability.double ? "כפולה" : "",
+  ].filter(Boolean);
+  return selected.length ? selected.join(" + ") : "—";
 }
 
 function solidFill(color: string): ExcelJS.Fill {
@@ -137,7 +139,10 @@ export async function buildAvailabilityXlsx(
           name: "אין עובדים להצגה",
           responded: false,
           availability: Object.fromEntries(
-            DAY_KEYS.map((day) => [day, { morning: false, evening: false }])
+            DAY_KEYS.map((day) => [
+              day,
+              { morning: false, evening: false, double: false },
+            ])
           ) as WorkerAvailability["availability"],
         },
       ];
@@ -182,7 +187,7 @@ export async function buildAvailabilityXlsx(
   worksheet.mergeCells(`A${legendRowNumber}:I${legendRowNumber}`);
   const legendCell = worksheet.getCell(`A${legendRowNumber}`);
   legendCell.value =
-    "מקרא: בוקר = פנוי בבוקר | ערב = פנוי בערב | בוקר + ערב = פנוי בשתי המשמרות | — = לא פנוי";
+    "מקרא: בוקר/ערב = זמינות למשמרת שסומנה | כפולה = אפשר לשבץ בשתי המשמרות באותו יום אם אין אפשרות אחרת | — = לא פנוי";
   legendCell.fill = solidFill(AMBER_FILL);
   legendCell.font = { name: "Arial", size: 11, bold: true, color: { argb: AMBER_TEXT } };
   legendCell.alignment = {

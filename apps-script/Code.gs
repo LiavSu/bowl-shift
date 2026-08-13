@@ -12,7 +12,7 @@
  * וכל "build" רק מרענן את התוכן (תאריכים + רשימת עובדים) ומנקה תשובות ישנות.
  */
 
-var SHIFT_COLS = ['בוקר', 'ערב'];
+var SHIFT_COLS = ['בוקר', 'ערב', 'כפולה'];
 
 function doPost(e) { return handle(e); }
 function doGet(e) { return handle(e); }
@@ -73,8 +73,8 @@ function buildForm(params) {
 
   form.setTitle('טופס הגשת משמרות' + (week ? ' · שבוע ' + week : ''));
   form.setDescription(
-    'סמנו לכל יום את המשמרות שאתם זמינים בהן (בוקר / ערב).\n' +
-    'אפשר לסמן אחת, שתיים, או להשאיר יום ריק אם אינכם זמינים בו כלל.'
+    'סמנו לכל יום את המשמרות שאתם זמינים בהן (בוקר / ערב / כפולה).\n' +
+    'סימון כפולה אומר שאפשר לשבץ אתכם גם בבוקר וגם בערב באותו יום, רק אם אין אפשרות אחרת. אפשר לסמן כמה אפשרויות או להשאיר יום ריק.'
   );
   form.setCollectEmail(false);
   form.setAllowResponseEdits(false);
@@ -89,8 +89,8 @@ function buildForm(params) {
     .setRequired(true)
     .setChoiceValues(employees.length ? employees : ['(אין עובדים פעילים)']);
 
-  // 2) רשת זמינות – שורה לכל יום, עמודות בוקר/ערב (בחירה מרובה)
-  // setRequired(false): מותר להשאיר יום ריק (לא זמין), לסמן משמרת אחת או שתיים.
+  // 2) רשת זמינות – שורה לכל יום, עמודות בוקר/ערב/כפולה (בחירה מרובה)
+  // setRequired(false): מותר להשאיר יום ריק (לא זמין) או לסמן כמה אפשרויות.
   form.addCheckboxGridItem()
     .setTitle('זמינות למשמרות')
     .setRequired(false)
@@ -138,7 +138,8 @@ function getResponses() {
           var sel = grid[k] || [];
           avail[dayKeys[k]] = {
             b: sel.indexOf('בוקר') !== -1,
-            e: sel.indexOf('ערב') !== -1
+            e: sel.indexOf('ערב') !== -1,
+            d: sel.indexOf('כפולה') !== -1
           };
         }
       }

@@ -102,7 +102,7 @@ export async function createAvailabilityForm(): Promise<CreateFormResult> {
 
 /**
  * מפעיל את אוטומציית בניית הסידור (Make): Make קורא את תשובות הטופס,
- * בונה את קובץ הסידור ושולח אותו במייל. כאן רק נשלח אות הפעלה.
+ * בונה את קובצי הסידור והזמינות ושולח אותם במייל. כאן רק נשלח אות הפעלה.
  */
 export async function buildSchedule(): Promise<BuildScheduleResult> {
   const supabase = await createClient();

@@ -6,6 +6,13 @@ import {
   type ScheduleData,
 } from "@/lib/build-schedule-xlsx";
 import { assignSchedule, type ExtractedData } from "@/lib/assign-schedule";
+import {
+  availabilityFilename,
+  buildAvailabilityXlsx,
+  type AvailabilityWorkbookData,
+} from "@/lib/build-availability-xlsx";
+import type { WorkerAvailability } from "@/lib/availability";
+import { DAY_KEYS, type DayKey } from "@/lib/week";
 
 export const runtime = "nodejs";
 
@@ -53,6 +60,64 @@ function levenshtein(a: string, b: string): number {
 }
 
 type RosterEntry = { name: string; hnorm: string; priorities: string[] };
+
+function availabilityFor(
+  employee: NonNullable<ExtractedData["employees"]>[number] | undefined
+): WorkerAvailability["availability"] {
+  return Object.fromEntries(
+    DAY_KEYS.map((day) => {
+      const shift = employee?.avail?.[day as DayKey];
+      return [
+        day,
+        {
+          morning: shift?.b === true,
+          evening: shift?.e === true,
+          double: shift?.d === true,
+        },
+      ];
+    })
+  ) as WorkerAvailability["availability"];
+}
+
+function buildAvailabilityData(
+  week: string,
+  employees: NonNullable<ExtractedData["employees"]>,
+  roster: RosterEntry[]
+): AvailabilityWorkbookData {
+  const responseByName = new Map<string, (typeof employees)[number]>();
+  for (const employee of employees) {
+    const name = normName(employee.name);
+    if (name) responseByName.set(name, employee);
+  }
+
+  const rosterNames = roster.length
+    ? roster.map((employee) => employee.name)
+    : Array.from(responseByName.keys());
+  const workers: WorkerAvailability[] = rosterNames.map((name) => {
+    const response = responseByName.get(name);
+    responseByName.delete(name);
+    return {
+      name,
+      responded: Boolean(response),
+      availability: availabilityFor(response),
+    };
+  });
+
+  // תשובה של עובד שהושבת אחרי יצירת הטופס עדיין צריכה להופיע בקובץ.
+  for (const [name, response] of responseByName) {
+    workers.push({
+      name,
+      responded: true,
+      availability: availabilityFor(response),
+    });
+  }
+
+  return {
+    week: normName(week),
+    workers,
+    loadedAt: new Date().toISOString(),
+  };
+}
 
 /**
  * שולף את רשימת העובדים הסמכותית מ-Supabase (שם + עדיפויות תפקיד).
@@ -133,6 +198,7 @@ export async function POST(req: Request) {
 
   // שני מצבים: זמינות גולמית (employees) -> שיבוץ דטרמיניסטי, או assignments מוכן
   let data: ScheduleData;
+  let availabilityData: AvailabilityWorkbookData | undefined;
   if (raw && Array.isArray(raw.employees)) {
     // השמות והעדיפויות הסמכותיים מגיעים מ-Supabase, לא ממה ש-Claude קרא.
     // התאמה מטושטשת מונעת "נפילה שקטה" של עובד בגלל טעות קריאה באות אחת.
@@ -147,6 +213,7 @@ export async function POST(req: Request) {
       }
     }
     data = assignSchedule(raw);
+    availabilityData = buildAvailabilityData(data.week, raw.employees, roster);
   } else if (raw && raw.assignments) {
     data = { week: raw.week ?? "", assignments: raw.assignments };
   } else {
@@ -158,11 +225,18 @@ export async function POST(req: Request) {
 
   try {
     const xlsx = await buildScheduleXlsx(data);
+    const availabilityXlsx = availabilityData
+      ? await buildAvailabilityXlsx(availabilityData)
+      : undefined;
     const html = buildScheduleHtml(data);
     return NextResponse.json({
       filename: "שיבוץ-משמרות.xlsx",
       week: data.week,
       xlsx_base64: xlsx.toString("base64"),
+      availability_filename: availabilityData
+        ? availabilityFilename(availabilityData.week)
+        : undefined,
+      availability_xlsx_base64: availabilityXlsx?.toString("base64"),
       html,
     });
   } catch (err) {
