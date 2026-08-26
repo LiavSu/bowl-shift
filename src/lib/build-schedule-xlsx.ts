@@ -1,13 +1,13 @@
 import ExcelJS from "exceljs";
 
 const DAY_COLUMNS = {
-  sun: "B",
-  mon: "C",
-  tue: "D",
-  wed: "E",
-  thu: "F",
-  fri: "G",
-  sat: "H",
+  sun: "G",
+  mon: "F",
+  tue: "E",
+  wed: "D",
+  thu: "C",
+  fri: "B",
+  sat: "A",
 } as const;
 
 export type DayKey = keyof typeof DAY_COLUMNS;
@@ -35,6 +35,7 @@ export type ScheduleData = {
 };
 
 const DAY_ORDER: DayKey[] = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const PHYSICAL_DAY_ORDER: DayKey[] = ["sat", "fri", "thu", "wed", "tue", "mon", "sun"];
 const DAY_LABELS: Record<DayKey, string> = {
   sun: "ראשון",
   mon: "שני",
@@ -98,19 +99,18 @@ export async function buildScheduleXlsx(data: ScheduleData): Promise<Buffer> {
     views: [
       {
         state: "frozen",
-        xSplit: 1,
         ySplit: 3,
-        topLeftCell: "B4",
-        activeCell: "B4",
-        rightToLeft: true,
+        topLeftCell: "A4",
+        activeCell: "G4",
+        rightToLeft: false,
         showGridLines: false,
       },
     ],
   });
 
   ws.columns = [
+    ...PHYSICAL_DAY_ORDER.map((day) => ({ key: day, width: 19 })),
     { key: "role", width: 24 },
-    ...DAY_ORDER.map((day) => ({ key: day, width: 19 })),
   ];
 
   ws.mergeCells("A1:H1");
@@ -147,7 +147,7 @@ export async function buildScheduleXlsx(data: ScheduleData): Promise<Buffer> {
   };
   ws.getRow(2).height = 30;
 
-  const headers = ["תפקיד", ...DAY_ORDER.map((day) => DAY_LABELS[day])];
+  const headers = [...PHYSICAL_DAY_ORDER.map((day) => DAY_LABELS[day]), "תפקיד"];
   headers.forEach((label, index) => {
     const cell = ws.getCell(3, index + 1);
     cell.value = label;
@@ -173,7 +173,7 @@ export async function buildScheduleXlsx(data: ScheduleData): Promise<Buffer> {
     const row = ws.getRow(spec.row);
     row.height = 32;
 
-    const roleCell = ws.getCell(spec.row, 1);
+    const roleCell = ws.getCell(spec.row, 8);
     roleCell.value = spec.label;
     roleCell.font = { ...TABLE_FONT, bold: true };
     roleCell.alignment = {

@@ -20,6 +20,7 @@ const AMBER_TEXT = "765500";
 const LIGHT_GREY_FILL = "F4F7FB";
 const BORDER_COLOR = "D5DCE8";
 const TEXT_COLOR = "172033";
+const PHYSICAL_DAY_KEYS: DayKey[] = [...DAY_KEYS].reverse();
 
 function shiftLabel(
   availability: WorkerAvailability["availability"][DayKey]
@@ -60,8 +61,8 @@ export async function buildAvailabilityXlsx(
       {
         state: "frozen",
         ySplit: 4,
-        activeCell: "A5",
-        rightToLeft: true,
+        activeCell: "G5",
+        rightToLeft: false,
         showGridLines: false,
       },
     ],
@@ -87,9 +88,9 @@ export async function buildAvailabilityXlsx(
   worksheet.headerFooter.oddFooter = "&Rעמוד &P מתוך &N";
 
   worksheet.columns = [
-    { key: "name", width: 24 },
+    ...PHYSICAL_DAY_KEYS.map((day) => ({ key: day, width: 15 })),
     { key: "status", width: 16 },
-    ...DAY_KEYS.map((day) => ({ key: day, width: 15 })),
+    { key: "name", width: 24 },
   ];
 
   worksheet.mergeCells("A1:I1");
@@ -118,9 +119,11 @@ export async function buildAvailabilityXlsx(
   worksheet.getRow(3).height = 24;
 
   const headers = [
-    "שם העובד",
+    ...PHYSICAL_DAY_KEYS.map((day) =>
+      `יום ${DAY_NAMES_HE[day]}`.replace("יום שבת", "שבת")
+    ),
     "מצב",
-    ...DAY_KEYS.map((day) => `יום ${DAY_NAMES_HE[day]}`.replace("יום שבת", "שבת")),
+    "שם העובד",
   ];
   const headerRow = worksheet.getRow(4);
   headerRow.values = headers;
@@ -150,31 +153,31 @@ export async function buildAvailabilityXlsx(
   workers.forEach((worker, index) => {
     const row = worksheet.getRow(5 + index);
     row.values = [
-      worker.name,
-      worker.responded ? "הוגש" : "טרם מילא/ה",
-      ...DAY_KEYS.map((day) =>
+      ...PHYSICAL_DAY_KEYS.map((day) =>
         worker.responded ? shiftLabel(worker.availability[day]) : "—"
       ),
+      worker.responded ? "הוגש" : "טרם מילא/ה",
+      worker.name,
     ];
     row.height = 28;
     row.eachCell((cell, columnNumber) => {
       cell.font = {
         name: "Arial",
-        size: columnNumber === 1 ? 12 : 11,
-        bold: columnNumber <= 2,
+        size: columnNumber === 9 ? 12 : 11,
+        bold: columnNumber >= 8,
         color: { argb: TEXT_COLOR },
       };
       cell.alignment = {
-        horizontal: columnNumber === 1 ? "right" : "center",
+        horizontal: columnNumber === 9 ? "right" : "center",
         vertical: "middle",
         readingOrder: "rtl",
         wrapText: true,
       };
       cell.border = thinBorder;
-      if (columnNumber === 1) cell.fill = solidFill(LIGHT_GREY_FILL);
+      if (columnNumber === 9) cell.fill = solidFill(LIGHT_GREY_FILL);
     });
 
-    const statusCell = row.getCell(2);
+    const statusCell = row.getCell(8);
     statusCell.fill = solidFill(worker.responded ? GREEN_FILL : AMBER_FILL);
     statusCell.font = {
       ...statusCell.font,
