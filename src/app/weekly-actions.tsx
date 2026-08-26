@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { createAvailabilityForm, buildSchedule } from "./shift-actions";
+import { DownloadScheduleButton } from "./schedule-download-button";
 
 export function WeeklyActions() {
   const [formUrl, setFormUrl] = useState<string | null>(null);
@@ -134,6 +135,7 @@ export function WeeklyActions() {
       <div className="w-full border-t-2 border-dashed border-border" />
 
       <div className="w-full flex flex-col gap-4">
+        <DownloadScheduleButton />
         <Button
           asChild
           variant="outline"
@@ -145,7 +147,7 @@ export function WeeklyActions() {
           </Link>
         </Button>
         <p className="text-center text-lg leading-relaxed text-muted-foreground">
-          יוצר קובץ Excel אחד עם כל העובדים וכל הזמינות שסימנו בטופס.
+          אפשר להוריד ישירות את הסידור המוכן או את קובץ הזמינות המלא.
         </p>
       </div>
 
