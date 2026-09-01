@@ -28,7 +28,7 @@
 2. **העובדים ממלאים** את הטופס - תשובה אחת לכל עובד.
 3. **סוף שבוע** - המנהל לוחץ **"בנה סידור משמרות"**, שמפעיל את ה-Webhook (Make).
 4. **Make** קורא את כל התשובות מ-Apps Script (`?action=responses`), שולח אותן ל-
-   `/api/build-xlsx`, ומקבל בחזרה קובץ סידור, קובץ זמינות עובדים (xlsx) וגוף מייל
+   `/api/build-xlsx`, ומקבל בחזרה קובץ סידור, קובץ זמינות עובדים מוכן להדפסה (PDF) וגוף מייל
    (HTML) - ושולח את שני הקבצים במייל.
 
 **אין טבלת משמרות במסד הנתונים** - השיבוץ נבנה דטרמיניסטית ב-`/api/build-xlsx`
@@ -92,7 +92,8 @@ FORMS_SHARED_SECRET=a-long-random-secret
 התשובה של `/api/build-xlsx` כוללת שני קבצים בקידוד Base64:
 
 - `filename` + `xlsx_base64` — סידור המשמרות.
-- `availability_filename` + `availability_xlsx_base64` — טופס זמינות העובדים.
+- `availability_filename` + `availability_xlsx_base64` — טופס זמינות העובדים כ-PDF מוכן להדפסה ישירה מהמייל (שמות השדות נשמרו כדי שלא יהיה צורך לשנות את המיפוי הקיים ב-Make).
+- `availability_excel_filename` + `availability_excel_base64` — עותק Excel, אם רוצים לצרף אותו בנוסף.
 
 במודול שליחת המייל ב-Make יש למפות את שני זוגות השדות כשני קבצים מצורפים.
 

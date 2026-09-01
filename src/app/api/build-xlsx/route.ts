@@ -11,6 +11,10 @@ import {
   buildAvailabilityXlsx,
   type AvailabilityWorkbookData,
 } from "@/lib/build-availability-xlsx";
+import {
+  availabilityPdfFilename,
+  buildAvailabilityPdf,
+} from "@/lib/build-availability-pdf";
 import type { WorkerAvailability } from "@/lib/availability";
 import { DAY_KEYS, type DayKey } from "@/lib/week";
 
@@ -228,15 +232,28 @@ export async function POST(req: Request) {
     const availabilityXlsx = availabilityData
       ? await buildAvailabilityXlsx(availabilityData)
       : undefined;
+    const availabilityPdf = availabilityData
+      ? await buildAvailabilityPdf(availabilityData)
+      : undefined;
     const html = buildScheduleHtml(data);
     return NextResponse.json({
       filename: "שיבוץ-משמרות.xlsx",
       week: data.week,
       xlsx_base64: xlsx.toString("base64"),
+      // Keep the existing Make field names so the current email scenario sends
+      // the print-ready PDF without requiring a mapping change.
       availability_filename: availabilityData
+        ? availabilityPdfFilename(availabilityData.week)
+        : undefined,
+      availability_xlsx_base64: availabilityPdf?.toString("base64"),
+      availability_pdf_filename: availabilityData
+        ? availabilityPdfFilename(availabilityData.week)
+        : undefined,
+      availability_pdf_base64: availabilityPdf?.toString("base64"),
+      availability_excel_filename: availabilityData
         ? availabilityFilename(availabilityData.week)
         : undefined,
-      availability_xlsx_base64: availabilityXlsx?.toString("base64"),
+      availability_excel_base64: availabilityXlsx?.toString("base64"),
       html,
     });
   } catch (err) {

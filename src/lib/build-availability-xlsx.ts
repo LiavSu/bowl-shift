@@ -57,6 +57,29 @@ export async function buildAvailabilityXlsx(
   workbook.created = new Date(data.loadedAt);
 
   const worksheet = workbook.addWorksheet("זמינות עובדים", {
+    // Keep ExcelJS's complete printer metadata (DPI + cached scale) alongside
+    // the fit-to-page flags. Some Excel/print-preview versions fall back to
+    // portrait when pageSetup is replaced later with a partial object.
+    pageSetup: {
+      paperSize: 9, // A4 (ExcelJS PaperSize.A4; numeric form supports isolatedModules)
+      orientation: "landscape",
+      fitToPage: true,
+      fitToWidth: 1,
+      fitToHeight: 1,
+      pageOrder: "overThenDown",
+      horizontalCentered: true,
+      verticalCentered: false,
+      showGridLines: false,
+      showRowColHeaders: false,
+      margins: {
+        left: 0.2,
+        right: 0.2,
+        top: 0.25,
+        bottom: 0.25,
+        header: 0.1,
+        footer: 0.1,
+      },
+    },
     views: [
       {
         state: "frozen",
@@ -67,24 +90,6 @@ export async function buildAvailabilityXlsx(
       },
     ],
   });
-
-  worksheet.pageSetup = {
-    paperSize: 9, // A4 (ExcelJS PaperSize.A4; numeric form supports isolatedModules)
-    orientation: "landscape",
-    fitToPage: true,
-    fitToWidth: 1,
-    fitToHeight: 1,
-    horizontalCentered: true,
-    verticalCentered: false,
-    margins: {
-      left: 0.2,
-      right: 0.2,
-      top: 0.25,
-      bottom: 0.25,
-      header: 0.1,
-      footer: 0.1,
-    },
-  };
   worksheet.headerFooter.oddFooter = "&Rעמוד &P מתוך &N";
 
   worksheet.columns = [

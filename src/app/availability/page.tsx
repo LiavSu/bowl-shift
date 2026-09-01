@@ -14,7 +14,7 @@ export default async function AvailabilityPage() {
           <FileSpreadsheet className="mx-auto size-14 text-green-700" />
           <h1 className="mt-3 text-3xl font-black sm:text-4xl">קובץ זמינות עובדים</h1>
           <p className="mt-3 text-lg font-medium leading-relaxed text-muted-foreground">
-            קובץ Excel אחד וברור עם הזמינות של כל העובדים לכל ימות השבוע.
+            הורידו PDF מוכן להדפסה או קובץ Excel לעריכה, עם הזמינות של כל העובדים.
           </p>
         </section>
 
@@ -56,7 +56,7 @@ export default async function AvailabilityPage() {
                 <li>כל העובדים בטבלה אחת</li>
                 <li>זמינות בוקר וערב לכל יום</li>
                 <li>סימון ברור של מי שעדיין לא מילא את הטופס</li>
-                <li>מותאם להדפסה בעמוד אחד לרוחב</li>
+                <li>PDF מוכן להדפסה בעמוד אחד לרוחב</li>
               </ul>
             </section>
           </>
