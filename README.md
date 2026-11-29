@@ -1,115 +1,114 @@
-# BowlShift: ניהול עובדים ושיבוץ משמרות
+# BowlShift: Employee management and shift scheduling
 
-BowlShift היא מערכת web בעברית מלאה (RTL) לניהול עובדים ולבניית סידור משמרות שבועי. המנהל שולח לעובדים טופס הגשת זמינות ב־Google Forms, והמערכת בונה מהתשובות סידור משמרות אוטומטי, קובץ Excel וקובץ זמינות להדפסה, ושולחת אותם במייל.
+BowlShift is a fully Hebrew (RTL) web system for managing employees and building a weekly shift schedule. The manager sends employees an availability form via Google Forms, and the system builds an automatic shift schedule from the responses, plus an Excel file and a printable availability file, and emails them.
 
-המערכת נבנתה למשתמש אחד, מנהל העסק, ולכן הנגישות קודמת לכל: גופנים גדולים, ניגודיות גבוהה, כפתורים בולטים ובלי גרירה ושחרור.
+The system was built for a single user, the business manager, so accessibility comes first: large fonts, high contrast, prominent buttons, and no drag-and-drop.
 
-> README זה הוא טיוטה שמחליפה את ה־README הקיים בריפו, שכבר כתוב בעברית. התוכן מבוסס עליו ועל הקוד עצמו.
 
-## איך זה עובד
+## How it works
 
-1. **תחילת השבוע:** המנהל לוחץ על **"צור / עדכן טופס הגשה"**. השרת שולף מ־Supabase את העובדים הפעילים ומחשב את תאריכי השבוע הקרוב. אחר כך הוא קורא ל־Google Apps Script, שמעדכן טופס Google קבוע: רשימת עובדים נפתחת ורשת זמינות של בוקר, ערב או כפולה לכל יום. הסקריפט גם מנקה תשובות ישנות. בסוף חוזר קישור לטופס, שאפשר לשתף בוואטסאפ או להעתיק.
-2. **העובדים ממלאים את הטופס,** תשובה אחת לכל עובד.
-3. **סוף השבוע:** המנהל לוחץ על **"בנה סידור משמרות"**, והלחיצה שולחת אות הפעלה ל־Webhook ב־Make.
-4. **הבנייה:** Make קורא את התשובות מה־Apps Script ושולח אותן ל־`/api/build-xlsx`. בתשובה הוא מקבל את קובץ הסידור (Excel), קובץ זמינות מוכן להדפסה (PDF, דף A4 אחד לרוחב) וגוף מייל ב־HTML, ושולח את הקבצים במייל.
+1. **Start of the week:** The manager clicks **"Create / update submission form"**. The server fetches active employees from Supabase and calculates the dates of the coming week. It then calls Google Apps Script, which updates a fixed Google Form: an employee list opens, plus an availability grid of morning, evening, or double for each day. The script also clears old responses. Finally, a form link is returned, which can be shared on WhatsApp or copied.
+2. **Employees fill out the form,** one response per employee.
+3. **End of the week:** The manager clicks **"Build shift schedule"**, and the click sends a trigger to a Make webhook.
+4. **The build:** Make reads the responses from the Apps Script and sends them to `/api/build-xlsx`. In return it receives the schedule file (Excel), a printable availability file (PDF, one landscape A4 page), and an HTML email body, and emails the files.
 
-אין במסד הנתונים טבלת משמרות. הסידור נבנה מחדש מהתשובות בכל הרצה, בלי לשמור מצב.
+There is no shifts table in the database. The schedule is rebuilt from the responses on every run, with no persisted state.
 
-## תכונות עיקריות
+## Main features
 
-- **ניהול עובדים:** הוספה, עריכה, השבתה זמנית ומחיקה עם אישור כפול. לכל עובד יש עד שלושה תפקידים לפי סדר עדיפות: דלפק, קפיטריה, מטבח, לייזר, מלצר, פיקולו. אותו תפקיד לא יכול לחזור פעמיים, וזה נאכף גם במסד הנתונים.
-- **שיבוץ דטרמיניסטי** (`src/lib/assign-schedule.ts`):
-  - עובד משובץ רק למשמרת שסימן בה זמינות ולתפקיד שמופיע בעדיפויות שלו.
-  - התפקידים החשובים מאוישים קודם. מלצר מאויש אחרון, ומותר להשאיר אותו ריק.
-  - בין מועמדים שווים נבחר מי שהתפקיד גבוה יותר אצלו בעדיפויות, ואחר כך מי שפחות עמוס.
-  - משמרת כפולה באותו יום רק לעובד שסימן "כפולה", ורק כשאין ברירה אחרת.
-- **התאמת שמות גמישה:** השמות והעדיפויות נלקחים מ־Supabase, והשם מהטופס מותאם לעובד ברשימה גם כשיש בו טעות קטנה. ההתאמה מסירה ניקוד, מאחדת אותיות סופיות ומשתמשת במרחק עריכה, כדי שאף עובד לא ייפול בשקט מהסידור.
-- **מסך זמינות** (`/availability`): תצוגת הזמינות של כל העובדים לשבוע, עם הורדה כ־Excel או כ־PDF.
-- **הורדת סידור** כקובץ Excel ישירות מהאפליקציה.
-- **אבטחה:**
-  - כל הנתיבים מוגנים. `src/proxy.ts` מרענן את הסשן ומפנה משתמש לא מחובר ל־`/login`.
-  - כל Server Action בודק הרשאה בעצמו.
-  - טבלת העובדים מוגנת ב־RLS.
-  - `/api/build-xlsx` מוגן בסוד משותף בכותרת `x-build-secret`.
+- **Employee management:** Add, edit, temporarily deactivate, and delete with a double confirmation. Each employee has up to three roles in priority order: front desk, cafeteria, kitchen, laser, waiter, piccolo. The same role cannot appear twice, and this is also enforced in the database.
+- **Deterministic assignment** (`src/lib/assign-schedule.ts`):
+  - An employee is assigned only to a shift they marked as available and to a role that appears in their priorities.
+  - Important roles are filled first. Waiter is filled last, and it is allowed to leave it empty.
+  - Among equal candidates, the one for whom the role ranks higher in their priorities is chosen, and then the one who is less loaded.
+  - A double shift on the same day only for an employee who marked "double", and only when there is no other option.
+- **Flexible name matching:** Names and priorities come from Supabase, and the name from the form is matched to an employee on the list even when it contains a small typo. Matching strips niqqud, normalizes final letters, and uses edit distance, so no employee silently drops out of the schedule.
+- **Availability screen** (`/availability`): A view of every employee's availability for the week, with download as Excel or PDF.
+- **Schedule download** as an Excel file directly from the app.
+- **Security:**
+  - All routes are protected. `src/proxy.ts` refreshes the session and redirects an unauthenticated user to `/login`.
+  - Every Server Action checks authorization on its own.
+  - The employees table is protected by RLS.
+  - `/api/build-xlsx` is protected by a shared secret in the `x-build-secret` header.
 
-## טכנולוגיות
+## Tech stack
 
 - Next.js 16 (App Router), React 19, TypeScript
-- Tailwind CSS 4, shadcn/ui ו־Radix UI, Sonner להתראות
-- Supabase: אימות באימייל וסיסמה ומסד נתונים Postgres עם RLS
-- ExcelJS לקובצי Excel, PDFKit עם הגופן Noto Sans Hebrew לקובצי PDF
-- Google Apps Script ו־Google Forms לטופס ההגשה
-- Make לאוטומציה ולשליחת המייל
+- Tailwind CSS 4, shadcn/ui and Radix UI, Sonner for toasts
+- Supabase: email-and-password auth and a Postgres database with RLS
+- ExcelJS for Excel files, PDFKit with the Noto Sans Hebrew font for PDF files
+- Google Apps Script and Google Forms for the submission form
+- Make for automation and sending the email
 
-## התקנה והרצה
+## Setup and running
 
 ### 1. Supabase
-1. צרו פרויקט חדש ב־[supabase.com](https://supabase.com).
-2. ב־**SQL Editor** הריצו את `supabase/schema.sql`. הקובץ יוצר את טבלת `employees`, את רשימת התפקידים ואת חוקי ה־RLS.
-3. צרו משתמש מנהל: **Authentication → Users → Add user**, וסמנו **Auto Confirm User**. אין באפליקציה הרשמה פתוחה.
+1. Create a new project at [supabase.com](https://supabase.com).
+2. In the **SQL Editor**, run `supabase/schema.sql`. The file creates the `employees` table, the role list, and the RLS rules.
+3. Create an admin user: **Authentication → Users → Add user**, and check **Auto Confirm User**. There is no open signup in the app.
 
-### 2. מנוע הטפסים (Apps Script)
-עקבו אחרי ההוראות ב־[`apps-script/README.md`](apps-script/README.md): מדביקים את `Code.gs`, מריצים `setup()`, ופורסים כ־Web App.
+### 2. Forms engine (Apps Script)
+Follow the instructions in [`apps-script/README.md`](apps-script/README.md): paste `Code.gs`, run `setup()`, and deploy as a Web App.
 
-### 3. משתני סביבה
-העתיקו את `.env.example` ל־`.env.local` ומלאו את המשתנים:
+### 3. Environment variables
+Copy `.env.example` to `.env.local` and fill in the variables:
 
-| משתנה | תפקיד |
+| Variable | Purpose |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | כתובת פרויקט Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | המפתח הציבורי (anon) של Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | מפתח שרת סודי, לשליפת העובדים ב־`/api/build-xlsx` |
-| `WEBHOOK_URL` | ה־Webhook ב־Make שמפעיל את בניית הסידור |
-| `BUILD_XLSX_SECRET` | סוד משותף שמגן על `/api/build-xlsx` |
-| `FORMS_SCRIPT_URL` | כתובת ה־Web App של ה־Apps Script |
-| `FORMS_SHARED_SECRET` | הסוד המשותף שהוגדר ב־Apps Script |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase public (anon) key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret server key, for fetching employees in `/api/build-xlsx` |
+| `WEBHOOK_URL` | The Make webhook that triggers schedule building |
+| `BUILD_XLSX_SECRET` | Shared secret that protects `/api/build-xlsx` |
+| `FORMS_SCRIPT_URL` | Apps Script Web App URL |
+| `FORMS_SHARED_SECRET` | The shared secret configured in the Apps Script |
 
-משתנים בלי `NEXT_PUBLIC_` נשארים בצד השרת ולא נחשפים לדפדפן.
+Variables without `NEXT_PUBLIC_` stay on the server and are not exposed to the browser.
 
-### 4. הרצה
+### 4. Running
 
 ```bash
 git clone https://github.com/LiavSu/bowl-shift.git
 cd bowl-shift
 npm install
 npm run dev      # http://localhost:3000
-npm run build && npm start   # פרודקשן
+npm run build && npm start   # production
 npm run lint
 ```
 
 ### 5. Make
-התרחיש ב־Make קורא את התשובות דרך `{FORMS_SCRIPT_URL}?action=responses&secret=...`, שולח אותן ל־`/api/build-xlsx` עם הכותרת `x-build-secret`, וממפה את הקבצים שחוזרים לקבצים מצורפים במייל:
-- `xlsx_base64`: הסידור.
-- `availability_xlsx_base64`: ה־PDF להדפסה.
-- `availability_excel_base64`: עותק Excel, אופציונלי.
+The Make scenario reads the responses via `{FORMS_SCRIPT_URL}?action=responses&secret=...`, sends them to `/api/build-xlsx` with the `x-build-secret` header, and maps the returned files to email attachments:
+- `xlsx_base64`: the schedule.
+- `availability_xlsx_base64`: the printable PDF.
+- `availability_excel_base64`: an Excel copy, optional.
 
-## מבנה הפרויקט
+## Project structure
 
 ```
 src/
   app/
-    page.tsx, weekly-actions.tsx    דף הבית: יצירת טופס ובניית סידור
-    employees/                      ניהול עובדים
-    availability/                   תצוגה והורדה של זמינות
-    login/                          כניסה
-    api/build-xlsx/                 בניית הסידור, קובץ הזמינות וגוף המייל
-    api/schedule-xlsx/, api/availability-xlsx/, api/availability-pdf/   הורדות
+    page.tsx, weekly-actions.tsx    home page: form creation and schedule building
+    employees/                      employee management
+    availability/                   availability view and download
+    login/                          sign in
+    api/build-xlsx/                 schedule build, availability file, and email body
+    api/schedule-xlsx/, api/availability-xlsx/, api/availability-pdf/   downloads
   lib/
-    assign-schedule.ts              אלגוריתם השיבוץ
-    availability.ts                 קריאת תשובות הטופס
-    build-schedule-xlsx.ts          קובץ הסידור ותצוגת HTML למייל
+    assign-schedule.ts              assignment algorithm
+    availability.ts                 reading form responses
+    build-schedule-xlsx.ts          schedule file and HTML view for the email
     build-availability-xlsx.ts / build-availability-pdf.ts
-    supabase/                       לקוחות Supabase לשרת ולדפדפן
-  proxy.ts                          הגנת נתיבים ורענון סשן
-apps-script/Code.gs                 מנוע טופס Google
-supabase/schema.sql                 סכמת מסד הנתונים ו־RLS
-public/fonts/                       Noto Sans Hebrew (רישיון OFL)
+    supabase/                       Supabase clients for server and browser
+  proxy.ts                          route protection and session refresh
+apps-script/Code.gs                 Google Form engine
+supabase/schema.sql                 database schema and RLS
+public/fonts/                       Noto Sans Hebrew (OFL license)
 ```
 
-## צילומי מסך
+## Screenshots
 
-אין כרגע צילומי מסך בריפו. אפשר להוסיף לכאן את צילומי המסך של אפליקציית המשמרות שמופיעים בפורטפוליו, עם שמות העובדים מטושטשים.
+There are currently no screenshots in the repo. You can add here the shift-app screenshots that appear on the portfolio, with employee names blurred.
 
-## סטטוס
+## Status
 
-בשימוש בבאולינג 7 לבניית הסידור השבועי. כל הנתונים, כלומר העובדים והתשובות, נמצאים ב־Supabase וב־Google Forms ולא בריפו. כל המפתחות נטענים ממשתני סביבה.
+In use at Bowling 7 for building the weekly schedule. All data, meaning employees and responses, lives in Supabase and Google Forms, not in the repo. All keys are loaded from environment variables.
